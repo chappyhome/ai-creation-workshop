@@ -1,0 +1,238 @@
+@import "../../css/colors.css";
+
+.cloud-menu {
+    align-items: center;
+    display: flex;
+    gap: 0.45rem;
+    height: 100%;
+}
+
+.account-controls,
+.save-controls {
+    align-items: center;
+    display: flex;
+    gap: 0.45rem;
+    height: 100%;
+}
+
+.button {
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.38);
+    border-radius: 999rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    color: $looks-secondary;
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 700;
+    height: 1.85rem;
+    line-height: 1;
+    padding: 0 0.85rem;
+    white-space: nowrap;
+}
+
+.primary-button {
+    color: $text-primary;
+}
+
+.save-button {
+    background: rgba(255, 255, 255, 0.44);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 999rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    color: rgba(255, 255, 255, 0.78);
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 700;
+    height: 1.85rem;
+    line-height: 1;
+    padding: 0 0.75rem;
+    white-space: nowrap;
+}
+
+.save-button-ready {
+    background: white;
+    border-color: white;
+    color: $looks-secondary;
+}
+
+.button:hover,
+.save-button:hover,
+.logout-button:hover {
+    background: white;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.14);
+}
+
+.button[disabled],
+.save-button[disabled] {
+    cursor: default;
+    opacity: 0.7;
+}
+
+.save-button[disabled]:hover {
+    background: rgba(255, 255, 255, 0.44);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.save-slot-button {
+    background: rgba(255, 76, 76, 0.08);
+    border-color: rgba(255, 76, 76, 0.18);
+    box-shadow: none;
+    color: $looks-secondary;
+    height: 1.55rem;
+    padding: 0 0.55rem;
+}
+
+.save-slot-button-ready {
+    background: $looks-secondary;
+    border-color: $looks-secondary;
+    color: white;
+}
+
+.save-slot-button[disabled] {
+    background: rgba(0, 0, 0, 0.04);
+    border-color: rgba(0, 0, 0, 0.08);
+    color: $text-primary-transparent;
+    opacity: 1;
+}
+
+.save-slot-button[disabled]:hover {
+    background: rgba(0, 0, 0, 0.04);
+    box-shadow: none;
+}
+
+.user-name {
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999rem;
+    color: white;
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    height: 1.85rem;
+    max-width: 8rem;
+    overflow: hidden;
+    padding: 0 0.7rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.logout-button {
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    border-radius: 999rem;
+    color: white;
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 700;
+    height: 1.85rem;
+    max-width: 8rem;
+    overflow: hidden;
+    padding: 0 0.7rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.status {
+    color: white;
+    font-size: 0.75rem;
+    font-weight: 600;
+    max-width: 5rem;
+    opacity: 0.9;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.status-error {
+    color: #ffd3d3;
+}
+
+.save-slot-status {
+    color: $text-primary;
+    max-width: 3.5rem;
+    opacity: 0.95;
+}
+
+.save-slot-status-error {
+    color: #b72e3b;
+}
+
+.cloud-toast {
+    background: rgba(30, 35, 48, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999rem;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+    color: white;
+    font-size: 0.82rem;
+    font-weight: 700;
+    left: 50%;
+    max-width: min(32rem, calc(100vw - 3rem));
+    overflow: hidden;
+    padding: 0.65rem 1rem;
+    pointer-events: none;
+    position: fixed;
+    text-align: center;
+    text-overflow: ellipsis;
+    top: 3.55rem;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    z-index: 100000;
+}
+
+.cloud-toast-error {
+    background: rgba(183, 46, 59, 0.96);
+}
+
+.confirm-modal-content {
+    width: 360px;
+}
+
+.confirm-body {
+    background: $ui-modal-background;
+    padding: 1.35rem 1.5rem 1.2rem;
+}
+
+.confirm-title {
+    color: $text-primary;
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 0.55rem;
+}
+
+.confirm-message {
+    color: $text-primary-transparent;
+    font-size: 0.86rem;
+    font-weight: normal;
+    line-height: 1.45;
+    margin-bottom: 1.1rem;
+}
+
+.confirm-actions {
+    display: flex;
+    gap: 0.55rem;
+    justify-content: flex-end;
+}
+
+.confirm-button {
+    background: white;
+    border: 1px solid $ui-black-transparent;
+    border-radius: 0.35rem;
+    color: $text-primary;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 700;
+    min-height: 2.2rem;
+    padding: 0 0.9rem;
+}
+
+.confirm-primary-button {
+    background: $looks-secondary;
+    border-color: $looks-secondary;
+    color: white;
+}
+
+.confirm-button[disabled] {
+    cursor: default;
+    opacity: 0.6;
+}

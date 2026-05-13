@@ -24,6 +24,7 @@ import {
 import {
     closeFileMenu
 } from '../reducers/menus';
+import {clearCurrentCloudProject} from './cloud/current-project';
 
 /**
  * Higher Order Component to provide behavior for loading local project files into editor.
@@ -205,6 +206,7 @@ const SBFileUploaderHOC = function (WrappedComponent) {
                             const uploadedProjectTitle = this.getProjectTitleFromFilename(filename);
                             this.props.onSetProjectTitle(uploadedProjectTitle);
                         }
+                        clearCurrentCloudProject('local');
                         this.props.vm.renderer.draw();
                         loadingSuccess = true;
                     })

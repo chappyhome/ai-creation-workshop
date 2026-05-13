@@ -22,6 +22,7 @@ import {
 
 import log from './log';
 import storage from './storage';
+import {clearCurrentCloudProject} from './cloud/current-project';
 
 import VM from 'scratch-vm';
 import {fetchProjectMeta} from './tw-project-meta-fetcher-hoc.jsx';
@@ -111,6 +112,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                 null :
                 new URLSearchParams(location.search).get('project_url');
             if (projectUrl) {
+                clearCurrentCloudProject('project_url');
                 if (
                     !projectUrl.startsWith('http:') &&
                     !projectUrl.startsWith('https:') &&
@@ -127,6 +129,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                     })
                     .then(buffer => ({data: buffer}));
             } else {
+                clearCurrentCloudProject(projectId === '0' ? 'default' : 'scratch');
                 // TW: Temporary hack for project tokens
                 assetPromise = fetchProjectToken(projectId)
                     .then(token => {

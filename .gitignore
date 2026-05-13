@@ -26,3 +26,9 @@ npm-*
 
 # for act
 .secrets
+
+# Local Cloudflare Worker secrets
+.dev.vars
+
+# Local Cloudflare emulator state
+.wrangler

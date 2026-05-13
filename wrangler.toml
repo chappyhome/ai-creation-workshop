@@ -1,0 +1,22 @@
+name = "ai-creation-workshop-api"
+main = "worker/src/index.ts"
+compatibility_date = "2025-10-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ai_creation_workshop"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "PROJECT_BUCKET"
+bucket_name = "ai-creation-projects"
+
+[[kv_namespaces]]
+binding = "CONFIG_KV"
+id = "00000000000000000000000000000000"
+
+[vars]
+AI_PROVIDER = "mock"
+SITE_ORIGIN = "http://localhost:8601"
+EXTENSION_ALLOWED_ORIGINS = "https://extensions.turbowarp.org"

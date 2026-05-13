@@ -1,0 +1,185 @@
+@import "../../css/colors.css";
+
+.modal-content {
+    max-width: calc(100vw - 3rem);
+    width: 860px;
+}
+
+.body {
+    background: $ui-modal-background;
+    padding: 0.85rem 1rem 1rem;
+}
+
+.toolbar {
+    display: flex;
+    gap: 0.55rem;
+    margin-bottom: 0.75rem;
+}
+
+.search {
+    border: 1px solid $ui-black-transparent;
+    border-radius: 0.45rem;
+    color: $text-primary;
+    flex: 1;
+    font-size: 0.85rem;
+    height: 2.2rem;
+    padding: 0 0.75rem;
+}
+
+.status {
+    color: $text-primary-transparent;
+    font-size: 0.9rem;
+    font-weight: normal;
+    padding: 1.5rem 0;
+    text-align: center;
+}
+
+.error {
+    color: $error-primary;
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 1rem 0;
+}
+
+.grid {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(178px, 1fr));
+    max-height: 430px;
+    overflow: auto;
+    padding: 0.1rem 0.15rem;
+}
+
+.card {
+    background: white;
+    border: 1px solid rgba(87, 94, 117, 0.16);
+    border-radius: 0.45rem;
+    box-shadow: 0 4px 12px rgba(26, 34, 56, 0.07);
+    min-width: 0;
+    overflow: hidden;
+    transition: box-shadow 0.12s ease, transform 0.12s ease;
+}
+
+.card:hover {
+    box-shadow: 0 8px 18px rgba(26, 34, 56, 0.12);
+    transform: translateY(-1px);
+}
+
+.thumbnail-button {
+    align-items: center;
+    aspect-ratio: 4 / 3;
+    background:
+        linear-gradient(135deg, rgba(76, 151, 255, 0.18), rgba(255, 139, 89, 0.14)),
+        $ui-tertiary;
+    border: 0;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    overflow: hidden;
+    padding: 0;
+    position: relative;
+    width: 100%;
+}
+
+.thumbnail-button img {
+    height: 100%;
+    object-fit: cover;
+    width: 100%;
+}
+
+.thumbnail-placeholder {
+    align-items: center;
+    color: $text-primary-transparent;
+    display: flex;
+    font-size: 0.78rem;
+    font-weight: 700;
+    height: 100%;
+    justify-content: center;
+    width: 100%;
+}
+
+.thumbnail-fallback {
+    display: none;
+}
+
+.card-body {
+    padding: 0.55rem 0.6rem 0.65rem;
+}
+
+.title {
+    color: $text-primary;
+    font-size: 0.88rem;
+    font-weight: 700;
+    margin-bottom: 0.2rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    word-break: break-word;
+}
+
+.meta {
+    color: $text-primary-transparent;
+    font-size: 0.72rem;
+    font-weight: normal;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.secondary-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-top: 0.55rem;
+}
+
+.button {
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid rgba(87, 94, 117, 0.18);
+    border-radius: 0.4rem;
+    box-shadow: 0 1px 3px rgba(26, 34, 56, 0.08);
+    color: $text-primary;
+    cursor: pointer;
+    font-size: 0.72rem;
+    font-weight: 700;
+    min-height: 1.7rem;
+    padding: 0.25rem 0.45rem;
+}
+
+.button:hover {
+    background: white;
+    border-color: rgba(87, 94, 117, 0.3);
+}
+
+.primary-button {
+    background: $looks-secondary;
+    border-color: $looks-secondary;
+    color: white;
+}
+
+.primary-button:hover {
+    background: $looks-secondary;
+}
+
+.danger-button {
+    color: $error-primary;
+}
+
+.button[disabled] {
+    cursor: default;
+    opacity: 0.5;
+}
+
+.pagination {
+    align-items: center;
+    color: $text-primary-transparent;
+    display: flex;
+    font-size: 0.78rem;
+    justify-content: space-between;
+    margin-top: 0.75rem;
+}
+
+.page-buttons {
+    display: flex;
+    gap: 0.4rem;
+}

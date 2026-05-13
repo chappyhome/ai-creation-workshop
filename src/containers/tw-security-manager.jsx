@@ -18,6 +18,11 @@ const manuallyTrustExtension = url => {
     extensionsTrustedByUser.add(url);
 };
 
+const isPlatformSandboxedExtension = url => {
+    if (typeof window === 'undefined') return false;
+    return url.startsWith(`${window.location.origin}/extensions/`);
+};
+
 /**
  * Trusted extensions are loaded automatically and without a sandbox.
  * @param {string} url URL as a string.
@@ -50,6 +55,9 @@ const embedHostsTrustedByUser = new Set();
  * @returns {boolean} True if the URL is part of the builtin set of URLs to always trust fetching from.
  */
 const isAlwaysTrustedForFetching = parsed => (
+    // Platform extensions should be able to call same-origin API endpoints.
+    (typeof window !== 'undefined' && parsed.origin === window.location.origin) ||
+
     // If we would trust loading an extension from here, we can trust loading resources too.
     isTrustedExtension(parsed.href) ||
 
@@ -233,6 +241,10 @@ class TWSecurityManagerComponent extends React.Component {
      * @returns {string} The VM worker mode to use
      */
     getSandboxMode (url) {
+        if (isPlatformSandboxedExtension(url)) {
+            log.info(`Loading platform extension ${url} sandboxed`);
+            return 'iframe';
+        }
         if (isTrustedExtension(url)) {
             log.info(`Loading extension ${url} unsandboxed`);
             return 'unsandboxed';
@@ -255,6 +267,10 @@ class TWSecurityManagerComponent extends React.Component {
      * @returns {Promise<boolean>} Whether the extension can be loaded
      */
     async canLoadExtensionFromProject (url) {
+        if (isPlatformSandboxedExtension(url)) {
+            log.info(`Loading platform extension ${url} automatically`);
+            return true;
+        }
         if (isTrustedExtension(url)) {
             log.info(`Loading extension ${url} automatically`);
             return true;

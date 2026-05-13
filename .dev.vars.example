@@ -1,0 +1,12 @@
+AUTH_SECRET=replace-with-a-long-random-local-secret
+AI_PROVIDER=mock
+SITE_ORIGIN=http://localhost:8601
+EXTENSION_ALLOWED_ORIGINS=https://extensions.turbowarp.org
+
+# Local HTTP development only. Do not set this to false in production.
+COOKIE_SECURE=false
+
+# Optional future providers. P0 uses MockProvider without these keys.
+OPENAI_API_KEY=
+GEMINI_API_KEY=
+CLOUDFLARE_AI_GATEWAY=

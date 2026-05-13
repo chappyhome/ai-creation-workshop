@@ -11,6 +11,7 @@ import extensionLibraryContent, {
     galleryMore
 } from '../lib/libraries/extensions/index.jsx';
 import extensionTags from '../lib/libraries/tw-extension-tags';
+import {getExtensionManifest} from '../lib/cloud/extensions';
 
 import LibraryComponent from '../components/library/library.jsx';
 import extensionIcon from '../components/action-menu/icon--sprite.svg';
@@ -37,6 +38,28 @@ const translateGalleryItem = (extension, locale) => ({
     ...extension,
     name: extension.nameTranslations[locale] || extension.name,
     description: extension.descriptionTranslations[locale] || extension.description
+});
+
+const resolvePlatformUrl = url => {
+    try {
+        return new URL(url, window.location.origin).href;
+    } catch (e) {
+        return url;
+    }
+};
+
+const toPlatformLibraryItem = extension => ({
+    name: extension.name,
+    description: extension.description,
+    extensionId: extension.runtime_id || extension.id,
+    extensionURL: resolvePlatformUrl(extension.url),
+    iconURL: extension.icon ? resolvePlatformUrl(extension.icon) : extensionIcon,
+    tags: ['tw'],
+    credits: extension.author ? [extension.author] : [],
+    docsURI: null,
+    incompatibleWithScratch: true,
+    featured: true,
+    internetConnectionRequired: true
 });
 
 let cachedGallery = null;
@@ -93,10 +116,20 @@ class ExtensionLibrary extends React.PureComponent {
         this.state = {
             gallery: cachedGallery,
             galleryError: null,
-            galleryTimedOut: false
+            galleryTimedOut: false,
+            platformExtensions: []
         };
     }
     componentDidMount () {
+        getExtensionManifest()
+            .then(platformExtensions => {
+                this.setState({
+                    platformExtensions: platformExtensions.filter(extension => extension.enabled !== false)
+                });
+            })
+            .catch(error => {
+                log.error(error);
+            });
         if (!this.state.gallery) {
             const timeout = setTimeout(() => {
                 this.setState({
@@ -174,6 +207,14 @@ class ExtensionLibrary extends React.PureComponent {
                 library.push(toLibraryItem(galleryError));
             } else {
                 library.push(toLibraryItem(galleryLoading));
+            }
+            if (this.state.platformExtensions.length > 0) {
+                library.push('---');
+                library.push(
+                    ...this.state.platformExtensions
+                        .map(toPlatformLibraryItem)
+                        .map(toLibraryItem)
+                );
             }
         }
 
