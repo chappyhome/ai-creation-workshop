@@ -8,6 +8,7 @@
 .body {
     background: $ui-modal-background;
     padding: 0.85rem 1rem 1rem;
+    position: relative;
 }
 
 .toolbar {
@@ -182,4 +183,124 @@
 .page-buttons {
     display: flex;
     gap: 0.4rem;
+}
+
+.rename-overlay {
+    align-items: center;
+    background: rgba(255, 76, 76, 0.08);
+    bottom: 0;
+    display: flex;
+    justify-content: center;
+    left: 0;
+    padding: 1rem;
+    position: absolute;
+    right: 0;
+    top: 0;
+}
+
+.rename-panel {
+    background: white;
+    border: 1px solid rgba(87, 94, 117, 0.16);
+    border-radius: 0.55rem;
+    box-shadow: 0 14px 36px rgba(26, 34, 56, 0.2);
+    max-width: calc(100% - 2rem);
+    padding: 1rem;
+    width: 360px;
+}
+
+.rename-header {
+    align-items: flex-start;
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+}
+
+.rename-title {
+    color: $text-primary;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.rename-hint {
+    color: $text-primary-transparent;
+    font-size: 0.78rem;
+    font-weight: normal;
+    margin-top: 0.25rem;
+}
+
+.rename-close {
+    align-items: center;
+    background: rgba(255, 76, 76, 0.1);
+    border: 0;
+    border-radius: 999rem;
+    color: $looks-secondary;
+    cursor: pointer;
+    display: flex;
+    font-size: 1.05rem;
+    font-weight: 700;
+    height: 1.8rem;
+    justify-content: center;
+    line-height: 1;
+    width: 1.8rem;
+}
+
+.rename-input {
+    border: 1px solid rgba(87, 94, 117, 0.22);
+    border-radius: 0.45rem;
+    color: $text-primary;
+    font-size: 0.9rem;
+    font-weight: 600;
+    height: 2.45rem;
+    padding: 0 0.75rem;
+    width: 100%;
+}
+
+.rename-input:focus {
+    border-color: $looks-secondary;
+    box-shadow: 0 0 0 3px rgba(255, 76, 76, 0.12);
+    outline: 0;
+}
+
+.rename-error {
+    color: $error-primary;
+    font-size: 0.78rem;
+    font-weight: 600;
+    margin-top: 0.55rem;
+}
+
+.rename-actions {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: flex-end;
+    margin-top: 0.9rem;
+}
+
+.rename-cancel,
+.rename-submit {
+    border-radius: 999rem;
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 700;
+    min-height: 2rem;
+    padding: 0 0.95rem;
+}
+
+.rename-cancel {
+    background: white;
+    border: 1px solid rgba(87, 94, 117, 0.18);
+    color: $text-primary;
+}
+
+.rename-submit {
+    background: $looks-secondary;
+    border: 1px solid $looks-secondary;
+    color: white;
+}
+
+.rename-close[disabled],
+.rename-cancel[disabled],
+.rename-submit[disabled],
+.rename-input[disabled] {
+    cursor: default;
+    opacity: 0.6;
 }

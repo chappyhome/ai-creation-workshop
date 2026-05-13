@@ -18,6 +18,10 @@ const formatDate = value => {
 
 const MyProjectsModal = props => {
     const [page, setPage] = React.useState(1);
+    const [renameBusy, setRenameBusy] = React.useState(false);
+    const [renameError, setRenameError] = React.useState('');
+    const [renameProject, setRenameProject] = React.useState(null);
+    const [renameValue, setRenameValue] = React.useState('');
     const projects = props.projects
         .filter(project => (project.title || '未命名作品').toLowerCase().includes(props.search.toLowerCase()))
         .sort((a, b) => new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at));
@@ -29,6 +33,44 @@ const MyProjectsModal = props => {
     React.useEffect(() => {
         setPage(1);
     }, [props.projects.length, props.search]);
+
+    const openRename = project => {
+        setRenameProject(project);
+        setRenameValue(project.title || '未命名作品');
+        setRenameError('');
+    };
+    const closeRename = () => {
+        if (renameBusy) return;
+        setRenameProject(null);
+        setRenameValue('');
+        setRenameError('');
+    };
+    const submitRename = () => {
+        const title = renameValue.trim();
+        if (!title) {
+            setRenameError('作品名称不能为空。');
+            return;
+        }
+        setRenameBusy(true);
+        setRenameError('');
+        Promise.resolve(props.onRename(renameProject, title))
+            .then(() => {
+                setRenameBusy(false);
+                setRenameProject(null);
+                setRenameValue('');
+            })
+            .catch(error => {
+                setRenameBusy(false);
+                setRenameError(error.message || '修改失败，请稍后再试。');
+            });
+    };
+    const handleRenameKeyDown = event => {
+        if (event.key === 'Enter') {
+            submitRename();
+        } else if (event.key === 'Escape') {
+            closeRename();
+        }
+    };
 
     return (
         <Modal
@@ -127,7 +169,7 @@ const MyProjectsModal = props => {
                                             <button
                                                 className={styles.button}
                                                 type="button"
-                                                onClick={() => props.onRename(project)}
+                                                onClick={() => openRename(project)}
                                             >
                                                 改名
                                             </button>
@@ -182,6 +224,67 @@ const MyProjectsModal = props => {
                         </div>
                     </React.Fragment>
                 )}
+                {renameProject ? (
+                    <div className={styles.renameOverlay}>
+                        <div className={styles.renamePanel}>
+                            <div className={styles.renameHeader}>
+                                <div>
+                                    <div className={styles.renameTitle}>
+                                        修改作品名称
+                                    </div>
+                                    <div className={styles.renameHint}>
+                                        新名称会同步到我的作品列表。
+                                    </div>
+                                </div>
+                                <button
+                                    aria-label="关闭"
+                                    className={styles.renameClose}
+                                    disabled={renameBusy}
+                                    type="button"
+                                    onClick={closeRename}
+                                >
+                                    ×
+                                </button>
+                            </div>
+                            <input
+                                autoFocus
+                                className={styles.renameInput}
+                                disabled={renameBusy}
+                                maxLength="100"
+                                placeholder="输入作品名称"
+                                value={renameValue}
+                                onChange={event => {
+                                    setRenameValue(event.target.value);
+                                    setRenameError('');
+                                }}
+                                onKeyDown={handleRenameKeyDown}
+                            />
+                            {renameError ? (
+                                <div className={styles.renameError}>
+                                    {renameError}
+                                </div>
+                            ) : null}
+                            <div className={styles.renameActions}>
+                                <button
+                                    className={styles.renameCancel}
+                                    disabled={renameBusy}
+                                    type="button"
+                                    onClick={closeRename}
+                                >
+                                    取消
+                                </button>
+                                <button
+                                    className={styles.renameSubmit}
+                                    disabled={renameBusy}
+                                    type="button"
+                                    onClick={submitRename}
+                                >
+                                    {renameBusy ? '保存中...' : '保存'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                ) : null}
             </div>
         </Modal>
     );

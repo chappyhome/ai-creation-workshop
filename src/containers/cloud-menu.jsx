@@ -471,13 +471,16 @@ class CloudMenu extends React.Component {
             this.setNotice(error.message || '作品打开失败。', true, '');
         }
     }
-    handleRenameProject (project) {
-        const title = prompt('请输入新的作品标题', project.title || '未命名作品');
-        if (!title) return;
-        updateProjectMetadata(project.id, {title})
-            .then(() => this.handleRefreshProjects())
-            .catch(error => {
-                this.setState({myProjectsError: error.message || '重命名失败。'});
+    handleRenameProject (project, title) {
+        const nextTitle = normalizeTitle(title);
+        return updateProjectMetadata(project.id, {title: nextTitle})
+            .then(() => {
+                const current = getCurrentCloudProject();
+                if (current.id === project.id) {
+                    setCurrentCloudProject({title: nextTitle});
+                    this.props.onSetProjectTitle(nextTitle);
+                }
+                this.handleRefreshProjects();
             });
     }
     handleDeleteProject (project) {
