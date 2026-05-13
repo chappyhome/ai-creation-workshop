@@ -15,6 +15,10 @@
     height: 100%;
 }
 
+.save-controls {
+    gap: 0.35rem;
+}
+
 .button {
     background: rgba(255, 255, 255, 0.96);
     border: 1px solid rgba(255, 255, 255, 0.38);
@@ -74,29 +78,31 @@
 }
 
 .save-slot-button {
-    background: rgba(255, 76, 76, 0.08);
-    border-color: rgba(255, 76, 76, 0.18);
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.2);
     box-shadow: none;
-    color: $looks-secondary;
-    height: 1.55rem;
-    padding: 0 0.55rem;
+    color: white;
+    font-size: 0.75rem;
+    height: 1.45rem;
+    padding: 0 0.58rem;
 }
 
 .save-slot-button-ready {
-    background: $looks-secondary;
-    border-color: $looks-secondary;
-    color: white;
+    background: white;
+    border-color: white;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+    color: $looks-secondary;
 }
 
 .save-slot-button[disabled] {
-    background: rgba(0, 0, 0, 0.04);
-    border-color: rgba(0, 0, 0, 0.08);
-    color: $text-primary-transparent;
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.14);
+    color: rgba(255, 255, 255, 0.58);
     opacity: 1;
 }
 
 .save-slot-button[disabled]:hover {
-    background: rgba(0, 0, 0, 0.04);
+    background: rgba(255, 255, 255, 0.1);
     box-shadow: none;
 }
 
@@ -149,9 +155,11 @@
 }
 
 .save-slot-status {
-    color: $text-primary;
-    max-width: 3.5rem;
-    opacity: 0.95;
+    color: white;
+    font-size: 0.76rem;
+    font-weight: 700;
+    max-width: 3.1rem;
+    opacity: 0.92;
 }
 
 .save-slot-status-error {
