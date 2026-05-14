@@ -561,13 +561,8 @@ class CloudMenu extends React.Component {
             });
     }
     handleDeleteProject (project) {
-        const ok = confirm(`确定删除“${project.title || '未命名作品'}”吗？`);
-        if (!ok) return;
-        deleteProject(project.id)
-            .then(() => this.handleRefreshProjects())
-            .catch(error => {
-                this.setState({myProjectsError: error.message || '删除失败。'});
-            });
+        return deleteProject(project.id)
+            .then(() => this.handleRefreshProjects());
     }
     handleCopyProject (project) {
         forkProject(project.id)

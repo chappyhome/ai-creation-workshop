@@ -22,6 +22,9 @@ const MyProjectsModal = props => {
     const [renameError, setRenameError] = React.useState('');
     const [renameProject, setRenameProject] = React.useState(null);
     const [renameValue, setRenameValue] = React.useState('');
+    const [deleteBusy, setDeleteBusy] = React.useState(false);
+    const [deleteError, setDeleteError] = React.useState('');
+    const [deleteProject, setDeleteProject] = React.useState(null);
     const projects = props.projects
         .filter(project => (project.title || '未命名作品').toLowerCase().includes(props.search.toLowerCase()))
         .sort((a, b) => new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at));
@@ -70,6 +73,28 @@ const MyProjectsModal = props => {
         } else if (event.key === 'Escape') {
             closeRename();
         }
+    };
+    const openDelete = project => {
+        setDeleteProject(project);
+        setDeleteError('');
+    };
+    const closeDelete = () => {
+        if (deleteBusy) return;
+        setDeleteProject(null);
+        setDeleteError('');
+    };
+    const submitDelete = () => {
+        setDeleteBusy(true);
+        setDeleteError('');
+        Promise.resolve(props.onDelete(deleteProject))
+            .then(() => {
+                setDeleteBusy(false);
+                setDeleteProject(null);
+            })
+            .catch(error => {
+                setDeleteBusy(false);
+                setDeleteError(error.message || '删除失败，请稍后再试。');
+            });
     };
 
     return (
@@ -190,7 +215,7 @@ const MyProjectsModal = props => {
                                             <button
                                                 className={classNames(styles.button, styles.dangerButton)}
                                                 type="button"
-                                                onClick={() => props.onDelete(project)}
+                                                onClick={() => openDelete(project)}
                                             >
                                                 删除
                                             </button>
@@ -280,6 +305,44 @@ const MyProjectsModal = props => {
                                     onClick={submitRename}
                                 >
                                     {renameBusy ? '保存中...' : '保存'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                ) : null}
+                {deleteProject ? (
+                    <div className={styles.confirmOverlay}>
+                        <div className={styles.confirmPanel}>
+                            <div className={styles.confirmIcon}>
+                                !
+                            </div>
+                            <div className={styles.confirmTitle}>
+                                删除这个作品？
+                            </div>
+                            <div className={styles.confirmText}>
+                                “{deleteProject.title || '未命名作品'}”会从我的作品中移除，这个操作不能撤销。
+                            </div>
+                            {deleteError ? (
+                                <div className={styles.renameError}>
+                                    {deleteError}
+                                </div>
+                            ) : null}
+                            <div className={styles.confirmActions}>
+                                <button
+                                    className={styles.confirmCancel}
+                                    disabled={deleteBusy}
+                                    type="button"
+                                    onClick={closeDelete}
+                                >
+                                    取消
+                                </button>
+                                <button
+                                    className={styles.confirmDelete}
+                                    disabled={deleteBusy}
+                                    type="button"
+                                    onClick={submitDelete}
+                                >
+                                    {deleteBusy ? '删除中...' : '确认删除'}
                                 </button>
                             </div>
                         </div>
