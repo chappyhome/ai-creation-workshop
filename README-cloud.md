@@ -33,14 +33,14 @@ AI 视觉理解使用火山方舟 / 豆包模型，密钥只放在 Worker 环境
 
 ```bash
 DOUBAO_API_KEY=your_api_key_here
-DOUBAO_BASE_URL=火山方舟控制台复制的请求地址
+DOUBAO_BASE_URL=https://ark.cn-beijing.volces.com/api/coding/v3/chat/completions
 DOUBAO_MODEL=doubao-seed-2.0-mini
 DOUBAO_API_FORMAT=openai
 DOUBAO_TIMEOUT_MS=15000
 DOUBAO_MAX_IMAGE_MB=3
 ```
 
-如果 `doubao-seed-2.0-mini` 不支持图片输入，请只修改 `DOUBAO_MODEL` 为火山方舟控制台中支持图片理解的豆包视觉/多模态模型。`DOUBAO_BASE_URL` 不会自动追加不确定路径，请按控制台请求地址原样配置。
+如果 `doubao-seed-2.0-mini` 不支持图片输入，请只修改 `DOUBAO_MODEL` 为火山方舟控制台中支持图片理解的豆包视觉/多模态模型。当前代码按 OpenAI-compatible chat completions 请求发送，`DOUBAO_BASE_URL` 需要是完整的 `/chat/completions` 地址。Coding Plan 的 OpenAI-compatible 地址通常是 `https://ark.cn-beijing.volces.com/api/coding/v3/chat/completions`；在线推理 Chat API 通常是 `https://ark.cn-beijing.volces.com/api/v3/chat/completions`，以你的控制台开通类型为准。
 
 ## Cloudflare 资源
 
@@ -129,7 +129,7 @@ YOLO 本地服务只能做通用目标检测，例如 `person`、`bottle`、`cha
 
 ## 常见错误
 
-- `MODEL_ERROR`：先检查 `DOUBAO_API_KEY`、`DOUBAO_BASE_URL`、`DOUBAO_MODEL` 是否与火山方舟控制台一致。
+- `MODEL_ERROR`：先检查 `DOUBAO_API_KEY`、`DOUBAO_BASE_URL`、`DOUBAO_MODEL` 是否与火山方舟控制台一致；`DOUBAO_BASE_URL` 不能只填到 `/api/coding`，OpenAI-compatible 调用需要完整 `/chat/completions`。
 - 模型不识别图片：切换 `DOUBAO_MODEL` 到支持图片理解的豆包视觉/多模态模型。
 - 本地登录态丢失：确认 `.dev.vars` 中本地 HTTP 调试设置了 `COOKIE_SECURE=false`。
 - 图片过大：前端默认把摄像头截图压缩为 JPEG，后端默认限制 `DOUBAO_MAX_IMAGE_MB=3`。
