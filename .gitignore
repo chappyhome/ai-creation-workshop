@@ -32,3 +32,17 @@ npm-*
 
 # Local Cloudflare emulator state
 .wrangler
+
+# Python local development
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+*.pt
+
+# Local service sample inputs
+/services/**/samples/*
+!/services/**/samples/README.md

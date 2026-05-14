@@ -1,0 +1,16 @@
+services:
+  yolo-local-api:
+    build:
+      context: .
+    image: yolo-local-api:latest
+    container_name: yolo-local-api
+    ports:
+      - "${YOLO_PORT:-8000}:8000"
+    environment:
+      YOLO_MODEL: ${YOLO_MODEL:-yolo11n.pt}
+      YOLO_DEVICE: ${YOLO_DEVICE:-cpu}
+      YOLO_CONF: ${YOLO_CONF:-0.35}
+      YOLO_IMGSZ: ${YOLO_IMGSZ:-640}
+      YOLO_MAX_IMAGE_MB: ${YOLO_MAX_IMAGE_MB:-5}
+      YOLO_ALLOWED_ORIGINS: ${YOLO_ALLOWED_ORIGINS:-*}
+    restart: unless-stopped
