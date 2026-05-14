@@ -8,9 +8,13 @@ import {
     readJson,
     requireUser
 } from './security';
+import {callDoubaoVision, DoubaoClientError} from './doubaoClient';
+import {normalizeVisionResult, parseVisionJson, toLegacyVisionShape} from './normalize';
+import {DoubaoConfig, VisionAnalyzeRequest, VisionTaskType} from './types';
 
 const DAILY_LIMIT = 50;
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const DEFAULT_DOUBAO_MAX_IMAGE_MB = 3;
+const MAX_IMAGE_BYTES = DEFAULT_DOUBAO_MAX_IMAGE_MB * 1024 * 1024;
 const MAX_REALTIME_FRAME_BYTES = 300 * 1024;
 const REALTIME_MINUTE_LIMIT = 60;
 const REALTIME_DAILY_LIMIT = 1000;
@@ -22,7 +26,7 @@ const aiTasks = [
         description: '识别校园场景中的安全风险'
     },
     {
-        id: 'garbage_classify',
+        id: 'garbage_sorting',
         name: '垃圾分类',
         description: '识别垃圾类别并给出分类建议'
     },
@@ -32,7 +36,7 @@ const aiTasks = [
         description: '观察植物状态并给出照护建议'
     },
     {
-        id: 'campus_civilization',
+        id: 'civilized_campus',
         name: '文明校园',
         description: '发现文明行为和需要改进的现象'
     },
@@ -42,15 +46,20 @@ const aiTasks = [
         description: '识别运动姿态风险并给出提醒'
     },
     {
-        id: 'npc_dialogue',
+        id: 'npc_story',
         name: '智能NPC',
         description: '为互动故事角色生成回答'
+    },
+    {
+        id: 'general',
+        name: '通用观察',
+        description: '观察画面并返回适合积木读取的结果'
     }
 ];
 
-type AiTaskId = typeof aiTasks[number]['id'];
+type AiTaskId = VisionTaskType;
 
-interface VisionAnalyzeBody {
+interface VisionAnalyzeBody extends VisionAnalyzeRequest {
     task?: string;
     image?: string;
     imageName?: string;
@@ -100,23 +109,28 @@ const isKnownTask = (task: string): task is AiTaskId =>
     aiTasks.some(item => item.id === task);
 
 const taskAliases: Record<string, AiTaskId> = {
-    civil_campus: 'campus_civilization',
-    smart_npc: 'npc_dialogue',
-    waste_sorting: 'garbage_classify',
-    垃圾分类: 'garbage_classify',
+    campus_civilization: 'civilized_campus',
+    civil_campus: 'civilized_campus',
+    garbage_classify: 'garbage_sorting',
+    npc_dialogue: 'npc_story',
+    smart_npc: 'npc_story',
+    waste_sorting: 'garbage_sorting',
+    垃圾分类: 'garbage_sorting',
     校园安全: 'campus_safety',
-    文明校园: 'campus_civilization',
-    智能NPC: 'npc_dialogue'
+    文明校园: 'civilized_campus',
+    植物医生: 'plant_doctor',
+    运动教练: 'sports_coach',
+    智能NPC: 'npc_story'
 };
 
 const normalizeTask = (task: unknown): AiTaskId => {
-    const value = String(task || 'campus_safety');
+    const value = String(task || 'general');
     if (taskAliases[value]) return taskAliases[value];
-    return isKnownTask(value) ? value : 'campus_safety';
+    return isKnownTask(value) ? value : 'general';
 };
 
 const normalizeAllowedTask = (task: unknown): AiTaskId | null => {
-    const value = String(task || 'campus_safety');
+    const value = String(task || 'general');
     if (taskAliases[value]) return taskAliases[value];
     return isKnownTask(value) ? value : null;
 };
@@ -184,7 +198,22 @@ const limitRealtimeUsage = async (request: Request, env: Env, userId: string) =>
 
 const safeText = (value: unknown) => String(value || '').slice(0, MAX_PROMPT_LENGTH + 1);
 
-const providerName = (env: Env) => env.AI_PROVIDER || 'mock';
+const providerName = (env: Env) => env.AI_PROVIDER || (env.DOUBAO_API_KEY ? 'doubao' : 'mock');
+
+const doubaoModel = (env: Env) => env.DOUBAO_MODEL || 'doubao-seed-2.0-mini';
+
+const getDoubaoConfig = (env: Env): DoubaoConfig => ({
+    apiKey: env.DOUBAO_API_KEY,
+    baseUrl: env.DOUBAO_BASE_URL,
+    model: doubaoModel(env),
+    apiFormat: env.DOUBAO_API_FORMAT === 'anthropic' ? 'anthropic' : 'openai',
+    timeoutMs: Math.max(1000, Number(env.DOUBAO_TIMEOUT_MS || 15000))
+});
+
+const getDoubaoMaxImageBytes = (env: Env) => {
+    const mb = Number(env.DOUBAO_MAX_IMAGE_MB || DEFAULT_DOUBAO_MAX_IMAGE_MB);
+    return Math.max(1, Math.min(10, Number.isFinite(mb) ? mb : DEFAULT_DOUBAO_MAX_IMAGE_MB)) * 1024 * 1024;
+};
 
 const supportedImageTypes = new Set([
     'image/gif',
@@ -209,7 +238,7 @@ const validateImagePayload = (
         tooLargeMessage?: string;
     } = {}
 ) => {
-    const image = String(body.image || '');
+    const image = String(('imageBase64' in body && body.imageBase64) || body.image || '');
     if (!image) {
         return errorResponse(request, env, options.missingMessage || '请先选择一张图片。');
     }
@@ -245,7 +274,7 @@ const mockVision = (task: AiTaskId, env: Env): VisionResult => {
         task
     };
     switch (task) {
-    case 'garbage_classify':
+    case 'garbage_sorting':
         return {
             ...base,
             labels: ['塑料瓶'],
@@ -269,7 +298,7 @@ const mockVision = (task: AiTaskId, env: Env): VisionResult => {
             speech: '这株植物有点不舒服，可能需要喝水和晒太阳。',
             suggestion: '建议适量浇水，并放到有散射光的位置观察。'
         };
-    case 'campus_civilization':
+    case 'civilized_campus':
         return {
             ...base,
             labels: ['排队有序', '主动礼让', '校园公共区域'],
@@ -293,7 +322,7 @@ const mockVision = (task: AiTaskId, env: Env): VisionResult => {
             speech: '运动前请先热身，保持安全距离。',
             suggestion: '先做肩膀、膝盖、脚踝热身，再开始跑步练习。'
         };
-    case 'npc_dialogue':
+    case 'npc_story':
         return {
             ...base,
             labels: ['故事角色', '互动问题', '任务线索'],
@@ -304,6 +333,18 @@ const mockVision = (task: AiTaskId, env: Env): VisionResult => {
             score: 88,
             speech: '你好，我可以给你一个新的任务线索。',
             suggestion: '让 NPC 提供三个选择，让玩家决定下一步行动。'
+        };
+    case 'general':
+        return {
+            ...base,
+            labels: ['人物', '室内', '正常'],
+            level: 1,
+            report: 'AI 观察到画面中有人物，未发现明显危险行为。',
+            risk: '',
+            scene: '画面中有一名学生坐在桌前',
+            score: 82,
+            speech: '当前环境安全，继续保持。',
+            suggestion: '当前未发现明显风险，请继续保持安全距离。'
         };
     case 'campus_safety':
     default:
@@ -328,7 +369,7 @@ const mockRealtimeVision = (task: AiTaskId, env: Env): VisionResult => {
         task
     };
     switch (task) {
-    case 'garbage_classify':
+    case 'garbage_sorting':
         return {
             ...base,
             labels: ['塑料瓶', '可回收物'],
@@ -364,9 +405,10 @@ const mockRealtimeVision = (task: AiTaskId, env: Env): VisionResult => {
             speech: '发现中高风险，请注意走廊奔跑行为。',
             suggestion: '请提醒同学慢行，保持安全距离。'
         };
-    case 'campus_civilization':
+    case 'civilized_campus':
     case 'sports_coach':
-    case 'npc_dialogue':
+    case 'npc_story':
+    case 'general':
     default:
         return mockVision(task, env);
     }
@@ -390,15 +432,96 @@ const logRealtimeFrame = (
     }));
 };
 
+const visionErrorResponse = (
+    request: Request,
+    env: Env,
+    code: string,
+    message: string,
+    status = 500
+) => jsonResponse(request, env, {
+    ok: false,
+    error: {
+        code,
+        message
+    }
+}, status);
+
+const mockAnalyzeResult = (task: AiTaskId, env: Env, startedAt: number) => {
+    const legacy = mockVision(task, env);
+    return normalizeVisionResult({
+        scene: legacy.scene,
+        labels: legacy.labels,
+        dangerLevel: legacy.level,
+        score: legacy.score,
+        riskReasons: legacy.risk ? [legacy.risk] : [],
+        suggestion: legacy.suggestion,
+        broadcastText: legacy.speech,
+        report: {
+            summary: legacy.report,
+            evidence: legacy.labels,
+            nextAction: legacy.suggestion
+        }
+    }, {
+        provider: 'mock',
+        model: 'mock',
+        taskType: task,
+        rawText: '',
+        startedAt
+    });
+};
+
 const handleVisionAnalyze = async (request: Request, env: Env) => {
+    const startedAt = Date.now();
     const user = await requireUser(request, env);
     const body = await readJson<VisionAnalyzeBody>(request);
-    const task = normalizeTask(body.task);
-    const imageError = validateImagePayload(request, env, body);
+    const task = normalizeTask(body.taskType || body.task);
+    const imageError = validateImagePayload(request, env, body, {
+        maxBytes: getDoubaoMaxImageBytes(env),
+        missingMessage: '摄像头画面为空，请重新打开摄像头。',
+        tooLargeMessage: `图片太大，请选择 ${env.DOUBAO_MAX_IMAGE_MB || DEFAULT_DOUBAO_MAX_IMAGE_MB}MB 以内的图片。`
+    });
     if (imageError) return imageError;
     const limited = await limitUsage(request, env, user.id);
     if (limited) return limited;
-    return jsonResponse(request, env, mockVision(task, env));
+
+    if (providerName(env) === 'mock') {
+        return jsonResponse(request, env, toLegacyVisionShape(mockAnalyzeResult(task, env, startedAt)));
+    }
+
+    try {
+        const rawText = await callDoubaoVision(getDoubaoConfig(env), task, body);
+        const parsed = parseVisionJson(rawText);
+        const result = normalizeVisionResult(parsed, {
+            provider: 'doubao',
+            model: doubaoModel(env),
+            taskType: task,
+            rawText,
+            startedAt
+        });
+        console.log(JSON.stringify({
+            createdAt: nowIso(),
+            elapsedMs: result.elapsedMs,
+            provider: 'doubao',
+            status: 'ok',
+            taskType: task,
+            type: 'doubao_vision_analyze',
+            userId: user.id
+        }));
+        return jsonResponse(request, env, toLegacyVisionShape(result));
+    } catch (e) {
+        const status = e instanceof DoubaoClientError ? e.status : 500;
+        const code = e instanceof DoubaoClientError ? e.code : 'MODEL_ERROR';
+        console.log(JSON.stringify({
+            createdAt: nowIso(),
+            elapsedMs: Date.now() - startedAt,
+            provider: 'doubao',
+            status: code,
+            taskType: task,
+            type: 'doubao_vision_analyze',
+            userId: user.id
+        }));
+        return visionErrorResponse(request, env, code, 'AI 分析失败，请稍后再试', status);
+    }
 };
 
 const handleRealtimeAnalyzeFrame = async (request: Request, env: Env) => {
@@ -527,7 +650,7 @@ export const handleAi = async (request: Request, env: Env, path: string) => {
     if (path === '/api/ai/providers' && request.method === 'GET') {
         return jsonResponse(request, env, {
             active: providerName(env),
-            providers: ['mock']
+            providers: ['doubao', 'mock']
         });
     }
     if (path === '/api/ai/tasks' && request.method === 'GET') {

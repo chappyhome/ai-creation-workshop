@@ -1,4 +1,6 @@
-# YOLO Local API
+# YOLO Local API (Legacy)
+
+> Deprecated: 当前 AI 创作工坊主流程已经放弃 YOLO 本地识别，改用 Cloudflare Worker 后端代理火山方舟 / 豆包多模态视觉理解。这个目录仅保留为历史测试服务，不再作为 AI 小助手默认依赖，也不会被默认启动。
 
 `yolo-local-api` 是给 TurboWarp / AI 小助手扩展做本地视觉识别测试的独立服务。它只接收前端上传的图片，运行 Ultralytics YOLO 目标检测，然后返回适合 Scratch 积木读取的 JSON。
 

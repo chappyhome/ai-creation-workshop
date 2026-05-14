@@ -5,6 +5,13 @@ export interface Env {
     AI?: unknown;
     AUTH_SECRET: string;
     AI_PROVIDER?: string;
+    DOUBAO_API_KEY?: string;
+    DOUBAO_BASE_URL?: string;
+    DOUBAO_MODEL?: string;
+    DOUBAO_API_FORMAT?: string;
+    DOUBAO_TIMEOUT_MS?: string;
+    DOUBAO_MAX_IMAGE_MB?: string;
+    DOUBAO_ALLOWED_ORIGINS?: string;
     SITE_ORIGIN?: string;
     EXTENSION_ALLOWED_ORIGINS?: string;
     COOKIE_SECURE?: string;
@@ -39,7 +46,10 @@ export const errorResponse = (request: Request, env: Env, error: string, status 
 
 export const corsHeaders = (request: Request, env: Env): Record<string, string> => {
     const origin = request.headers.get('Origin') || '';
-    const configured = (env.SITE_ORIGIN || '').split(',').map(item => item.trim()).filter(Boolean);
+    const configured = `${env.SITE_ORIGIN || ''},${env.DOUBAO_ALLOWED_ORIGINS || ''}`
+        .split(',')
+        .map(item => item.trim())
+        .filter(item => item && item !== '*');
     const localOrigins = [
         'http://localhost:8601',
         'http://127.0.0.1:8601',

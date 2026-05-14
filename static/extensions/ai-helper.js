@@ -6,12 +6,16 @@
     let lastImage = null;
     let lastVisionResult = {
         analyzedAt: 0,
+        broadcastText: '',
+        createdAt: 0,
+        dangerLevel: 0,
         error: '',
         labels: [],
         level: 0,
         ok: false,
         report: '',
         risk: '',
+        riskReasons: [],
         scene: '',
         score: 0,
         seq: 0,
@@ -21,8 +25,8 @@
     };
 
     const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-    const MAX_FRAME_WIDTH = 480;
-    const FRAME_JPEG_QUALITY = 0.65;
+    const MAX_FRAME_WIDTH = 640;
+    const FRAME_JPEG_QUALITY = 0.7;
     const MIN_INTERVAL_SECONDS = 0.8;
     const MAX_INTERVAL_SECONDS = 10;
     const DEFAULT_INTERVAL_SECONDS = 1;
@@ -36,23 +40,26 @@
 
     const TASKS = [
         {text: '校园安全', value: 'campus_safety'},
-        {text: '垃圾分类', value: 'garbage_classify'},
+        {text: '垃圾分类', value: 'garbage_sorting'},
         {text: '植物医生', value: 'plant_doctor'},
-        {text: '文明校园', value: 'campus_civilization'},
+        {text: '文明校园', value: 'civilized_campus'},
         {text: '运动教练', value: 'sports_coach'},
-        {text: '智能NPC', value: 'npc_dialogue'}
+        {text: '智能NPC', value: 'npc_story'}
     ];
 
     const TASK_ALIASES = {
-        civil_campus: 'campus_civilization',
-        '垃圾分类': 'garbage_classify',
+        campus_civilization: 'civilized_campus',
+        civil_campus: 'civilized_campus',
+        garbage_classify: 'garbage_sorting',
+        npc_dialogue: 'npc_story',
+        '垃圾分类': 'garbage_sorting',
         '校园安全': 'campus_safety',
-        '文明校园': 'campus_civilization',
+        '文明校园': 'civilized_campus',
         '植物医生': 'plant_doctor',
         '运动教练': 'sports_coach',
-        '智能NPC': 'npc_dialogue',
-        smart_npc: 'npc_dialogue',
-        waste_sorting: 'garbage_classify'
+        '智能NPC': 'npc_story',
+        smart_npc: 'npc_story',
+        waste_sorting: 'garbage_sorting'
     };
 
     const state = {
@@ -182,12 +189,16 @@
     const clearResultWithError = error => {
         lastVisionResult = {
             analyzedAt: Date.now(),
+            broadcastText: error,
+            createdAt: Date.now(),
+            dangerLevel: 0,
             error,
             labels: [],
             level: 0,
             ok: false,
             report: error,
             risk: error,
+            riskReasons: [error],
             scene: '',
             score: 0,
             seq: state.seq || 0,
@@ -202,21 +213,31 @@
 
     const normalizeVisionResult = data => {
         const result = (data && data.result) || data || {};
-        const analyzedAt = Number(result.analyzedAt || Date.now());
+        const analyzedAt = Number(result.createdAt || result.analyzedAt || Date.now());
+        const riskReasons = Array.isArray(result.riskReasons) ?
+            result.riskReasons.map(item => String(item)) :
+            (result.risk ? [String(result.risk)] : []);
+        const report = typeof result.report === 'string' ?
+            result.report :
+            (result.report ? JSON.stringify(result.report) : '');
         lastVisionResult = {
             analyzedAt,
+            broadcastText: String(result.broadcastText || result.speech || ''),
+            createdAt: analyzedAt,
+            dangerLevel: Number(result.dangerLevel || result.level || 0),
             error: '',
             labels: Array.isArray(result.labels) ? result.labels.map(item => String(item)) : [],
-            level: Number(result.level || 0),
+            level: Number(result.level || result.dangerLevel || 0),
             ok: Boolean(result.ok),
-            report: String(result.report || ''),
-            risk: String(result.risk || ''),
+            report,
+            risk: riskReasons.join('，'),
+            riskReasons,
             scene: String(result.scene || ''),
             score: Number(result.score || 0),
             seq: Number(result.seq || state.seq || 0),
-            speech: String(result.speech || ''),
+            speech: String(result.speech || result.broadcastText || ''),
             suggestion: String(result.suggestion || ''),
-            task: String(result.task || state.task || '')
+            task: String(result.taskType || result.task || state.task || '')
         };
         state.lastError = '';
         state.lastResult = lastVisionResult;
@@ -439,14 +460,13 @@
         state.inFlight = true;
         try {
             const frame = captureFrame();
-            const data = await apiCall('/api/ai/realtime/analyze-frame', {
-                capturedAt: frame.capturedAt,
-                height: frame.height,
-                image: frame.dataUrl,
+            const data = await apiCall('/api/ai/vision/analyze', {
+                clientTime: frame.capturedAt,
+                imageBase64: frame.dataUrl,
+                intervalSec: state.intervalMs / 1000,
                 projectId: getCurrentProjectId(),
-                seq: frame.seq,
-                task: state.task,
-                width: frame.width
+                taskType: state.task,
+                templateId: ''
             });
             if (!state.running || runToken !== state.runToken) {
                 return;
@@ -783,12 +803,12 @@
                 return '请先选择一张图片';
             }
             return apiCall('/api/ai/vision/analyze', {
-                image: lastImage.dataUrl,
+                imageBase64: lastImage.dataUrl,
                 imageName: lastImage.name,
                 imageSize: lastImage.size,
                 imageType: lastImage.type,
                 projectId: getCurrentProjectId(),
-                task: normalizeTask(args.TASK)
+                taskType: normalizeTask(args.TASK)
             }).then(data => {
                 normalizeVisionResult(data);
                 return 'AI 识别完成';
@@ -815,7 +835,11 @@
         }
 
         aiRisk () {
-            return defaultResultText(lastVisionResult.risk);
+            return defaultResultText(
+                Array.isArray(lastVisionResult.riskReasons) && lastVisionResult.riskReasons.length ?
+                    lastVisionResult.riskReasons.join('，') :
+                    lastVisionResult.risk
+            );
         }
 
         aiSuggestion () {
@@ -823,7 +847,7 @@
         }
 
         aiSpeech () {
-            return defaultResultText(lastVisionResult.speech);
+            return defaultResultText(lastVisionResult.broadcastText || lastVisionResult.speech);
         }
 
         aiReport () {
@@ -841,7 +865,12 @@
         labelsContain (args) {
             const text = String(args.TEXT || '');
             if (!text) return false;
-            return stringifyLabels(lastVisionResult.labels).indexOf(text) !== -1;
+            return [
+                stringifyLabels(lastVisionResult.labels),
+                lastVisionResult.scene,
+                lastVisionResult.suggestion,
+                lastVisionResult.broadcastText || lastVisionResult.speech
+            ].join('，').indexOf(text) !== -1;
         }
 
         isScoreHigherThan (args) {

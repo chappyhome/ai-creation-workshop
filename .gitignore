@@ -29,6 +29,7 @@ npm-*
 
 # Local Cloudflare Worker secrets
 .dev.vars
+.env
 
 # Local Cloudflare emulator state
 .wrangler

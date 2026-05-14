@@ -1,12 +1,21 @@
 AUTH_SECRET=replace-with-a-long-random-local-secret
-AI_PROVIDER=mock
+AI_PROVIDER=doubao
 SITE_ORIGIN=http://localhost:8601
 EXTENSION_ALLOWED_ORIGINS=https://extensions.turbowarp.org
 
 # Local HTTP development only. Do not set this to false in production.
 COOKIE_SECURE=false
 
-# Optional future providers. P0 uses MockProvider without these keys.
+# Doubao / Volcano Ark multimodal vision. Keep keys server-side only.
+DOUBAO_API_KEY=your_api_key_here
+DOUBAO_BASE_URL=https://ark.cn-beijing.volces.com/api/coding
+DOUBAO_MODEL=doubao-seed-2.0-mini
+DOUBAO_API_FORMAT=openai
+DOUBAO_TIMEOUT_MS=15000
+DOUBAO_MAX_IMAGE_MB=3
+DOUBAO_ALLOWED_ORIGINS=*
+
+# Optional legacy or future providers.
 OPENAI_API_KEY=
 GEMINI_API_KEY=
 CLOUDFLARE_AI_GATEWAY=

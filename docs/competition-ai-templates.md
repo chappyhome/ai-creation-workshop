@@ -28,7 +28,7 @@
 - 运动教练
 - 智能NPC
 
-后端第一版使用 MockProvider，即使没有配置真实模型 API Key，也能返回稳定模拟结果用于课堂演示和比赛模板测试。
+后端视觉主流程使用火山方舟 / 豆包多模态模型。API Key 只配置在 Worker 环境变量中，前端 AI 小助手只调用 `/api/ai/vision/analyze`，不会直接接触模型密钥。
 
 ## 六个比赛模板
 
@@ -111,37 +111,47 @@
 
 不要把模板做成外部页面，也不要把模板保存为自定义 JSON。模板必须是可被 TurboWarp 原 VM 加载的 `.sb3`。
 
-## 后端如何接入真实多模态模型
+## 后端如何接入豆包多模态模型
 
-后端入口位于 `worker/src/ai.ts`。当前 MockProvider 已实现：
+后端入口位于 `worker/src/ai.ts`，豆包调用封装在 `worker/src/doubaoClient.ts`，提示词在 `worker/src/prompts.ts`，结构化结果归一化在 `worker/src/normalize.ts`。
+
+当前视觉接口：
 
 - `POST /api/ai/vision/analyze`
 - `POST /api/ai/text/chat`
 - `POST /api/ai/report/generate`
 - `GET /api/ai/tasks`
 
-接入真实模型时建议：
+配置要求：
 
-1. 保留 MockProvider，便于本地和课堂离线演示。
-2. 根据 `AI_PROVIDER` 选择 OpenAI、Gemini、Workers AI 或 Cloudflare AI Gateway。
-3. 所有模型 API Key 只放在 Worker 环境变量或 Cloudflare Secrets 中。
+1. `DOUBAO_API_KEY` 只放在 Worker 环境变量或 Cloudflare Secrets 中。
+2. `DOUBAO_BASE_URL` 使用火山方舟控制台复制的请求地址，不在代码里自动拼接不确定路径。
+3. `DOUBAO_MODEL` 默认示例为 `doubao-seed-2.0-mini`；如果该模型不支持图片输入，请切换到控制台中支持视觉理解的豆包多模态模型。
 4. 前端扩展只调用 `/api/ai/*`，不能直接访问第三方 AI API。
 5. 继续保留每日调用限制、prompt 长度限制和儿童安全过滤。
-6. 真实图片分析结果应归一化为当前 `VisionResult` 结构，避免影响 Scratch 积木返回值。
+6. 模型返回结果会归一化为 `VisionAnalyzeResult` 结构，避免影响 Scratch 积木返回值。
 
-`VisionResult` 返回结构示例：
+`VisionAnalyzeResult` 返回结构示例：
 
 ```json
 {
   "ok": true,
-  "task": "campus_safety",
+  "provider": "doubao",
+  "model": "doubao-seed-2.0-mini",
+  "taskType": "campus_safety",
   "scene": "走廊",
   "labels": ["地面积水", "学生奔跑"],
-  "level": 4,
+  "dangerLevel": 4,
   "score": 82,
-  "risk": "地面积水可能导致滑倒，学生奔跑会增加碰撞风险。",
+  "riskReasons": ["地面积水可能导致滑倒", "学生奔跑会增加碰撞风险"],
   "suggestion": "请提醒同学慢行，并尽快清理积水区域。",
-  "speech": "发现中高风险，请注意地面积水和奔跑行为。",
-  "report": "本次巡检发现走廊存在地面积水和奔跑行为，风险等级为4级，建议及时处理。"
+  "broadcastText": "发现中高风险，请注意地面积水和奔跑行为。",
+  "report": {
+    "summary": "本次巡检发现走廊存在地面积水和奔跑行为。",
+    "evidence": ["地面疑似有水", "人物运动速度较快"],
+    "nextAction": "提醒慢行并处理地面"
+  },
+  "createdAt": 1710000000000,
+  "elapsedMs": 1234
 }
 ```

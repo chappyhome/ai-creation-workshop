@@ -17,6 +17,11 @@ binding = "CONFIG_KV"
 id = "00000000000000000000000000000000"
 
 [vars]
-AI_PROVIDER = "mock"
+AI_PROVIDER = "doubao"
 SITE_ORIGIN = "http://localhost:8601"
 EXTENSION_ALLOWED_ORIGINS = "https://extensions.turbowarp.org"
+DOUBAO_MODEL = "doubao-seed-2.0-mini"
+DOUBAO_API_FORMAT = "openai"
+DOUBAO_TIMEOUT_MS = "15000"
+DOUBAO_MAX_IMAGE_MB = "3"
+DOUBAO_ALLOWED_ORIGINS = "*"
