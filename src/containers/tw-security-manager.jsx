@@ -23,6 +23,17 @@ const isPlatformSandboxedExtension = url => {
     return url.startsWith(`${window.location.origin}/extensions/`);
 };
 
+const isBuiltInAIHelperExtension = url => {
+    if (typeof window === 'undefined') return false;
+    try {
+        const parsed = new URL(url);
+        return parsed.origin === window.location.origin &&
+            parsed.pathname === '/extensions/ai-helper.js';
+    } catch (e) {
+        return false;
+    }
+};
+
 /**
  * Trusted extensions are loaded automatically and without a sandbox.
  * @param {string} url URL as a string.
@@ -241,6 +252,10 @@ class TWSecurityManagerComponent extends React.Component {
      * @returns {string} The VM worker mode to use
      */
     getSandboxMode (url) {
+        if (isBuiltInAIHelperExtension(url)) {
+            log.info(`Loading built-in AI helper extension ${url} unsandboxed`);
+            return 'unsandboxed';
+        }
         if (isPlatformSandboxedExtension(url)) {
             log.info(`Loading platform extension ${url} sandboxed`);
             return 'iframe';

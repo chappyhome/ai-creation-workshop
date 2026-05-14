@@ -9,6 +9,7 @@ import {connect} from 'react-redux';
 import LoginModal from '../components/login-modal/login-modal.jsx';
 import MyProjectsModal from '../components/my-projects-modal/my-projects-modal.jsx';
 import CompetitionSubmitModal from '../components/competition-submit-modal/competition-submit-modal.jsx';
+import CompetitionTemplatesModal from '../components/competition-templates-modal/competition-templates-modal.jsx';
 import Modal from './modal.jsx';
 import dataURItoBlob from '../lib/data-uri-to-blob';
 import {getMe, login, logout, register} from '../lib/cloud/auth';
@@ -37,6 +38,10 @@ import {LoadingState, onLoadedProject, requestProjectUpload, getIsShowingProject
 import {setFullScreen, setPlayer} from '../reducers/mode';
 import {activateTab, BLOCKS_TAB_INDEX} from '../reducers/editor-tab';
 import {registerCloudActions} from '../lib/cloud/action-bus';
+import {
+    competitionTemplates,
+    loadCompetitionTemplate
+} from '../lib/cloud/competition-templates';
 import {setSearchParams} from '../lib/tw-navigation-utils';
 import brandConfig from '../lib/cloud/brand-config';
 
@@ -76,6 +81,9 @@ class CloudMenu extends React.Component {
             'handleOpenLogoutConfirm',
             'handleOpenRegister',
             'handleOpenProjects',
+            'handleOpenTemplates',
+            'handleCloseTemplates',
+            'handleOpenTemplate',
             'handleRefreshProjects',
             'handleSave',
             'handleSaveAsCopy',
@@ -120,6 +128,9 @@ class CloudMenu extends React.Component {
             submitError: '',
             submitOpen: false,
             summary: '',
+            templatesError: '',
+            templatesOpen: false,
+            templateLoadingId: '',
             title: '',
             user: null,
             username: ''
@@ -136,6 +147,7 @@ class CloudMenu extends React.Component {
         this.unregisterCloudActions = registerCloudActions({
             openLogin: this.handleOpenLogin,
             openProjects: this.handleOpenProjects,
+            openTemplates: this.handleOpenTemplates,
             save: this.handleSave,
             saveAsCopy: this.handleSaveAsCopy
         });
@@ -397,6 +409,67 @@ class CloudMenu extends React.Component {
             myProjectsError: ''
         });
         this.handleRefreshProjects();
+    }
+    handleOpenTemplates () {
+        this.setState({
+            templatesError: '',
+            templatesOpen: true
+        });
+    }
+    handleCloseTemplates () {
+        if (this.state.templateLoadingId) return;
+        this.setState({
+            templatesError: '',
+            templatesOpen: false
+        });
+    }
+    async handleOpenTemplate (template) {
+        this.setState({
+            templateLoadingId: template.id,
+            templatesError: ''
+        });
+        this.setNotice('正在打开比赛模板...', false, '');
+        this.clearExternalProjectParams();
+        this.props.onEnterEditorMode();
+        this.props.onActivateBlocksTab();
+        this.props.onStartLoadingProject();
+        this.props.onRequestProjectUpload(this.props.loadingState);
+        try {
+            const data = await loadCompetitionTemplate(template);
+            this.props.vm.clear();
+            this.props.vm.quit();
+            await this.props.vm.loadProject(data);
+            await this.props.vm.extensionManager.loadExtensionURL(`${window.location.origin}/extensions/ai-helper.js`)
+                .catch(() => null);
+            this.props.vm.renderer.draw();
+            this.props.onSetProjectTitle(template.title);
+            this.props.onSetFileHandle(null);
+            this.props.onFinishLoadingProject(true);
+            this.props.onCloseLoadingProject();
+            this.props.onSetProjectUnchanged();
+            setCurrentCloudProject({
+                forkedFromProjectId: null,
+                id: null,
+                ownerId: null,
+                saved: false,
+                sourceType: 'template',
+                title: template.title
+            });
+            this.setState({
+                templateLoadingId: '',
+                templatesOpen: false
+            });
+            this.setNotice('已打开比赛模板，可保存为你的作品。', false, '未保存');
+        } catch (error) {
+            this.props.onFinishLoadingProject(false);
+            this.props.onCloseLoadingProject();
+            this.props.onLoadingFailed(error);
+            this.setState({
+                templateLoadingId: '',
+                templatesError: error.message || '模板打开失败。'
+            });
+            this.setNotice(error.message || '模板打开失败。', true, '');
+        }
     }
     handleRefreshProjects () {
         if (!this.state.user) return;
@@ -721,6 +794,15 @@ class CloudMenu extends React.Component {
                         onRename={this.handleRenameProject}
                         onRequestClose={() => this.setState({myProjectsOpen: false})}
                         onSearchChange={this.handleProjectSearchChange}
+                    />
+                ) : null}
+                {this.state.templatesOpen ? (
+                    <CompetitionTemplatesModal
+                        error={this.state.templatesError}
+                        loadingTemplateId={this.state.templateLoadingId}
+                        templates={competitionTemplates}
+                        onOpenTemplate={this.handleOpenTemplate}
+                        onRequestClose={this.handleCloseTemplates}
                     />
                 ) : null}
                 {brandConfig.features.competitionSubmission && this.state.submitOpen ? (

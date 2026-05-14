@@ -23,11 +23,11 @@ interface ExtensionPayload {
 const defaultManifest = [{
     id: 'ai-helper',
     name: 'AI 小助手',
-    description: '可以在作品里调用 AI 对话、分类、生成台词和故事点子',
+    description: '可以在作品里调用 AI 实时摄像头观察、图片识别、危险等级、报告生成和角色对话',
     url: '/extensions/ai-helper.js',
     runtime_id: 'aiHelper',
     type: 'sandboxed',
-    permissions: ['network:api.ai'],
+    permissions: ['network:api.ai', 'file:image', 'camera:video'],
     icon: '/extensions/ai-helper.svg',
     enabled: true
 }];

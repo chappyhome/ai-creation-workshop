@@ -1,0 +1,127 @@
+@import "../../css/colors.css";
+
+.modal-content {
+    max-width: calc(100vw - 3rem);
+    width: 820px;
+}
+
+.body {
+    background: $ui-modal-background;
+    padding: 1rem 1.1rem 1.15rem;
+}
+
+.intro {
+    color: $text-primary-transparent;
+    font-size: 0.85rem;
+    font-weight: normal;
+    line-height: 1.45;
+    margin-bottom: 0.85rem;
+}
+
+.error {
+    color: $error-primary;
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 0.8rem;
+}
+
+.grid {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    max-height: 470px;
+    overflow: auto;
+    padding: 0.1rem 0.15rem;
+}
+
+.card {
+    background: white;
+    border: 1px solid rgba(87, 94, 117, 0.16);
+    border-radius: 0.5rem;
+    box-shadow: 0 4px 12px rgba(26, 34, 56, 0.07);
+    display: flex;
+    flex-direction: column;
+    min-height: 205px;
+    padding: 0.85rem;
+}
+
+.card-header {
+    align-items: center;
+    display: flex;
+    gap: 0.65rem;
+    margin-bottom: 0.65rem;
+}
+
+.template-mark {
+    align-items: center;
+    background: rgba(255, 76, 76, 0.1);
+    border: 1px solid rgba(255, 76, 76, 0.18);
+    border-radius: 0.45rem;
+    color: $looks-secondary;
+    display: flex;
+    flex: 0 0 auto;
+    font-size: 0.78rem;
+    font-weight: 800;
+    height: 2.25rem;
+    justify-content: center;
+    width: 2.25rem;
+}
+
+.title {
+    color: $text-primary;
+    font-size: 0.95rem;
+    line-height: 1.25;
+    margin: 0;
+}
+
+.grade {
+    color: $text-primary-transparent;
+    font-size: 0.72rem;
+    font-weight: normal;
+    margin-top: 0.2rem;
+}
+
+.description {
+    color: $text-primary;
+    flex: 1;
+    font-size: 0.8rem;
+    font-weight: normal;
+    line-height: 1.45;
+    margin: 0 0 0.75rem;
+}
+
+.ability-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-bottom: 0.8rem;
+}
+
+.ability {
+    background: rgba(76, 151, 255, 0.1);
+    border-radius: 999rem;
+    color: $motion-primary;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 0.25rem 0.45rem;
+}
+
+.button {
+    border-radius: 999rem;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 700;
+    min-height: 2rem;
+    padding: 0 0.9rem;
+}
+
+.primary-button {
+    background: $looks-secondary;
+    border: 1px solid $looks-secondary;
+    color: white;
+}
+
+.button[disabled] {
+    cursor: default;
+    opacity: 0.65;
+}

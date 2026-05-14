@@ -201,6 +201,7 @@ class MenuBar extends React.Component {
             'handleClickCloudOpenProjects',
             'handleClickCloudSave',
             'handleClickCloudSaveAsCopy',
+            'handleClickCompetitionTemplates',
             'handleClickPackager',
             'handleClickDesktopSettings',
             'handleClickRestorePoints',
@@ -261,6 +262,10 @@ class MenuBar extends React.Component {
     }
     handleClickCloudOpenProjects () {
         dispatchCloudAction('openProjects');
+        this.props.onRequestCloseFile();
+    }
+    handleClickCompetitionTemplates () {
+        dispatchCloudAction('openTemplates');
         this.props.onRequestCloseFile();
     }
     handleClickPackager () {
@@ -485,6 +490,13 @@ class MenuBar extends React.Component {
                 id="aiw.menuBar.openMyProjects"
             />
         );
+        const competitionTemplatesMessage = (
+            <FormattedMessage
+                defaultMessage="比赛模板"
+                description="Menu bar item for opening AI competition templates"
+                id="aiw.menuBar.competitionTemplates"
+            />
+        );
         const remixButton = (
             <Button
                 className={classNames(
@@ -636,6 +648,9 @@ class MenuBar extends React.Component {
                                         </MenuItem>
                                         <MenuItem onClick={this.handleClickCloudOpenProjects}>
                                             {cloudOpenProjectsMessage}
+                                        </MenuItem>
+                                        <MenuItem onClick={this.handleClickCompetitionTemplates}>
+                                            {competitionTemplatesMessage}
                                         </MenuItem>
                                     </MenuSection>
                                     {(this.props.canSave || this.props.canCreateCopy || this.props.canRemix) && (
