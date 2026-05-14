@@ -74,6 +74,7 @@
         lastUpdatedAt: 0,
         preview: null,
         previewStatus: null,
+        rateLimitedUntil: 0,
         resultVersion: 0,
         seenResultVersion: 0,
         running: false,
@@ -473,6 +474,11 @@
         if (!state.running || state.inFlight) {
             return;
         }
+        if (state.rateLimitedUntil && Date.now() < state.rateLimitedUntil) {
+            const seconds = Math.ceil((state.rateLimitedUntil - Date.now()) / 1000);
+            updatePreviewStatus(`AI 慢速观察冷却中，${seconds} 秒后继续`);
+            return;
+        }
         const runToken = state.runToken;
         state.inFlight = true;
         updatePreviewStatus('AI 正在分析当前画面...');
@@ -491,6 +497,7 @@
             }
             normalizeVisionResult(data);
             state.consecutiveFailures = 0;
+            state.rateLimitedUntil = 0;
             updatePreviewStatus(`AI 已更新结果，约 ${Math.round(state.intervalMs / 1000)} 秒后继续观察`);
         } catch (e) {
             if (!state.running || runToken !== state.runToken) {
@@ -498,7 +505,12 @@
             }
             state.consecutiveFailures += 1;
             state.lastError = e && e.message ? e.message : 'AI 识别失败，请稍后再试';
-            if (state.consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
+            if (e && e.status === 429) {
+                state.rateLimitedUntil = Date.now() + Math.max(state.intervalMs * 2, 30000);
+                state.consecutiveFailures = 0;
+                setErrorWithoutClearingResult(state.lastError);
+                updatePreviewStatus('AI 请求太频繁，已自动放慢观察');
+            } else if (state.consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
                 stopRealtimeInternal();
                 setErrorWithoutClearingResult('AI 慢速观察暂时不可用，请稍后再试。');
             } else {
@@ -805,6 +817,7 @@
             state.running = true;
             state.runToken += 1;
             state.consecutiveFailures = 0;
+            state.rateLimitedUntil = 0;
             state.seenResultVersion = state.resultVersion;
             if (state.timer) {
                 clearInterval(state.timer);

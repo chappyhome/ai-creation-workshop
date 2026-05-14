@@ -12,6 +12,9 @@ export interface Env {
     DOUBAO_TIMEOUT_MS?: string;
     DOUBAO_MAX_IMAGE_MB?: string;
     DOUBAO_ALLOWED_ORIGINS?: string;
+    AI_DAILY_LIMIT?: string;
+    AI_REALTIME_MINUTE_LIMIT?: string;
+    AI_REALTIME_DAILY_LIMIT?: string;
     SITE_ORIGIN?: string;
     EXTENSION_ALLOWED_ORIGINS?: string;
     COOKIE_SECURE?: string;

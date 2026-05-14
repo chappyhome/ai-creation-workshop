@@ -38,6 +38,9 @@ DOUBAO_MODEL=doubao-seed-2.0-mini
 DOUBAO_API_FORMAT=openai
 DOUBAO_TIMEOUT_MS=15000
 DOUBAO_MAX_IMAGE_MB=3
+AI_DAILY_LIMIT=50
+AI_REALTIME_MINUTE_LIMIT=60
+AI_REALTIME_DAILY_LIMIT=1000
 ```
 
 如果 `doubao-seed-2.0-mini` 不支持图片输入，请只修改 `DOUBAO_MODEL` 为火山方舟控制台中支持图片理解的豆包视觉/多模态模型。当前代码按 OpenAI-compatible chat completions 请求发送，`DOUBAO_BASE_URL` 需要是完整的 `/chat/completions` 地址。Coding Plan 的 OpenAI-compatible 地址通常是 `https://ark.cn-beijing.volces.com/api/coding/v3/chat/completions`；在线推理 Chat API 通常是 `https://ark.cn-beijing.volces.com/api/v3/chat/completions`，以你的控制台开通类型为准。
@@ -133,3 +136,4 @@ YOLO 本地服务只能做通用目标检测，例如 `person`、`bottle`、`cha
 - 模型不识别图片：切换 `DOUBAO_MODEL` 到支持图片理解的豆包视觉/多模态模型。
 - 本地登录态丢失：确认 `.dev.vars` 中本地 HTTP 调试设置了 `COOKIE_SECURE=false`。
 - 图片过大：前端默认把摄像头截图压缩为 JPEG，后端默认限制 `DOUBAO_MAX_IMAGE_MB=3`。
+- `429 Too Many Requests`：普通文字/单图 AI 默认每天 50 次；摄像头慢速观察使用独立额度，默认每分钟 60 帧、每天 1000 帧，可用 `AI_REALTIME_MINUTE_LIMIT` 和 `AI_REALTIME_DAILY_LIMIT` 调整。

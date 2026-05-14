@@ -135,13 +135,31 @@ const normalizeAllowedTask = (task: unknown): AiTaskId | null => {
     return isKnownTask(value) ? value : null;
 };
 
+const readPositiveInt = (value: unknown, fallback: number, min: number, max: number) => {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return fallback;
+    return Math.max(min, Math.min(max, Math.floor(number)));
+};
+
+const getDailyLimit = (env: Env) =>
+    readPositiveInt(env.AI_DAILY_LIMIT, DAILY_LIMIT, 1, 10000);
+
+const getRealtimeMinuteLimit = (env: Env) =>
+    readPositiveInt(env.AI_REALTIME_MINUTE_LIMIT, REALTIME_MINUTE_LIMIT, 1, 300);
+
+const getRealtimeDailyLimit = (env: Env) =>
+    readPositiveInt(env.AI_REALTIME_DAILY_LIMIT, REALTIME_DAILY_LIMIT, 1, 20000);
+
+const isRealtimeVisionAnalyze = (body: VisionAnalyzeBody) =>
+    body.intervalSec !== undefined || body.clientTime !== undefined;
+
 const limitUsage = async (request: Request, env: Env, userId: string) => {
     const day = new Date().toISOString().slice(0, 10);
     const row = await env.DB.prepare('select count from ai_usage_daily where user_id = ? and day = ?')
         .bind(userId, day)
         .first<{count: number}>();
     const count = row ? row.count : 0;
-    if (count >= DAILY_LIMIT) {
+    if (count >= getDailyLimit(env)) {
         return errorResponse(request, env, '今天的 AI 使用次数已经用完了，明天再来试试吧。', 429);
     }
     if (row) {
@@ -185,13 +203,29 @@ const limitRealtimeUsage = async (request: Request, env: Env, userId: string) =>
     const now = new Date();
     const minuteKey = `minute:${now.toISOString().slice(0, 16)}`;
     const dayKey = `day:${now.toISOString().slice(0, 10)}`;
-    const minuteOk = await incrementRealtimeCounter(env, userId, minuteKey, REALTIME_MINUTE_LIMIT);
+    const minuteOk = await incrementRealtimeCounter(env, userId, minuteKey, getRealtimeMinuteLimit(env));
     if (!minuteOk) {
         return errorResponse(request, env, 'AI 实时观察太频繁了，请把分析间隔调大一点。', 429);
     }
-    const dayOk = await incrementRealtimeCounter(env, userId, dayKey, REALTIME_DAILY_LIMIT);
+    const dayOk = await incrementRealtimeCounter(env, userId, dayKey, getRealtimeDailyLimit(env));
     if (!dayOk) {
         return errorResponse(request, env, '今天的 AI 实时观察次数已经用完了，明天再来试试吧。', 429);
+    }
+    return null;
+};
+
+const limitRealtimeVisionUsage = async (request: Request, env: Env, userId: string) => {
+    await ensureRealtimeUsageTable(env);
+    const now = new Date();
+    const minuteKey = `vision-minute:${now.toISOString().slice(0, 16)}`;
+    const dayKey = `vision-day:${now.toISOString().slice(0, 10)}`;
+    const minuteOk = await incrementRealtimeCounter(env, userId, minuteKey, getRealtimeMinuteLimit(env));
+    if (!minuteOk) {
+        return errorResponse(request, env, 'AI 慢速观察请求太频繁了，请把分析间隔调大一点。', 429);
+    }
+    const dayOk = await incrementRealtimeCounter(env, userId, dayKey, getRealtimeDailyLimit(env));
+    if (!dayOk) {
+        return errorResponse(request, env, '今天的 AI 慢速观察次数已经用完了，明天再来试试吧。', 429);
     }
     return null;
 };
@@ -481,7 +515,9 @@ const handleVisionAnalyze = async (request: Request, env: Env) => {
         tooLargeMessage: `图片太大，请选择 ${env.DOUBAO_MAX_IMAGE_MB || DEFAULT_DOUBAO_MAX_IMAGE_MB}MB 以内的图片。`
     });
     if (imageError) return imageError;
-    const limited = await limitUsage(request, env, user.id);
+    const limited = isRealtimeVisionAnalyze(body) ?
+        await limitRealtimeVisionUsage(request, env, user.id) :
+        await limitUsage(request, env, user.id);
     if (limited) return limited;
 
     if (providerName(env) === 'mock') {
