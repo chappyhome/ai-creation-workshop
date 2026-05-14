@@ -24,6 +24,7 @@ import {
 import {
     closeFileMenu
 } from '../reducers/menus';
+import {ensureAIHelperExtensionURL} from './cloud/ai-helper-project';
 import {clearCurrentCloudProject} from './cloud/current-project';
 
 /**
@@ -200,7 +201,8 @@ const SBFileUploaderHOC = function (WrappedComponent) {
                 let loadingSuccess = false;
                 // tw: stop when loading new project
                 this.props.vm.quit();
-                this.props.vm.loadProject(this.fileReader.result)
+                ensureAIHelperExtensionURL(this.fileReader.result)
+                    .then(projectData => this.props.vm.loadProject(projectData))
                     .then(() => {
                         if (filename) {
                             const uploadedProjectTitle = this.getProjectTitleFromFilename(filename);

@@ -25,12 +25,13 @@
     };
 
     const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-    const MAX_FRAME_WIDTH = 640;
-    const FRAME_JPEG_QUALITY = 0.7;
-    const MIN_INTERVAL_SECONDS = 0.8;
-    const MAX_INTERVAL_SECONDS = 10;
-    const DEFAULT_INTERVAL_SECONDS = 1;
+    const MAX_FRAME_WIDTH = 512;
+    const FRAME_JPEG_QUALITY = 0.6;
+    const MIN_INTERVAL_SECONDS = 8;
+    const MAX_INTERVAL_SECONDS = 60;
+    const DEFAULT_INTERVAL_SECONDS = 12;
     const MAX_CONSECUTIVE_FAILURES = 3;
+    const STALE_RESULT_MS = 30 * 1000;
     const SUPPORTED_IMAGE_TYPES = [
         'image/png',
         'image/jpeg',
@@ -73,6 +74,8 @@
         lastUpdatedAt: 0,
         preview: null,
         previewStatus: null,
+        resultVersion: 0,
+        seenResultVersion: 0,
         running: false,
         runToken: 0,
         seq: 0,
@@ -139,7 +142,10 @@
                     data = null;
                 }
                 if (!response.ok) {
-                    const error = new Error((data && data.error) || 'AI 小助手暂时没有回答，请稍后再试。');
+                    const message = data && data.error ?
+                        (typeof data.error === 'string' ? data.error : data.error.message) :
+                        'AI 小助手暂时没有回答，请稍后再试。';
+                    const error = new Error(message || 'AI 小助手暂时没有回答，请稍后再试。');
                     error.status = response.status;
                     throw error;
                 }
@@ -187,10 +193,11 @@
     };
 
     const clearResultWithError = error => {
+        const now = Date.now();
         lastVisionResult = {
-            analyzedAt: Date.now(),
+            analyzedAt: now,
             broadcastText: error,
-            createdAt: Date.now(),
+            createdAt: now,
             dangerLevel: 0,
             error,
             labels: [],
@@ -209,6 +216,15 @@
         state.lastError = error;
         state.lastResult = lastVisionResult;
         state.lastUpdatedAt = lastVisionResult.analyzedAt;
+    };
+
+    const setErrorWithoutClearingResult = error => {
+        state.lastError = error;
+        if (lastVisionResult && lastVisionResult.ok) {
+            lastVisionResult.error = error;
+            return;
+        }
+        clearResultWithError(error);
     };
 
     const normalizeVisionResult = data => {
@@ -242,6 +258,7 @@
         state.lastError = '';
         state.lastResult = lastVisionResult;
         state.lastUpdatedAt = analyzedAt;
+        state.resultVersion += 1;
         return lastVisionResult;
     };
 
@@ -320,7 +337,7 @@
 
     const updatePreviewStatus = message => {
         if (!state.previewStatus) return;
-        state.previewStatus.textContent = message || (state.running ? 'AI 正在观察摄像头画面' : 'AI 摄像头已打开');
+        state.previewStatus.textContent = message || (state.running ? 'AI 正在慢速观察摄像头画面' : 'AI 摄像头已打开');
         state.previewStatus.classList.toggle('is-running', Boolean(state.running));
     };
 
@@ -390,7 +407,7 @@
             state.timer = null;
         }
         state.inFlight = false;
-        updatePreviewStatus('AI 观察已停止');
+        updatePreviewStatus('AI 慢速观察已停止');
     };
 
     const closeCameraInternal = () => {
@@ -458,6 +475,7 @@
         }
         const runToken = state.runToken;
         state.inFlight = true;
+        updatePreviewStatus('AI 正在分析当前画面...');
         try {
             const frame = captureFrame();
             const data = await apiCall('/api/ai/vision/analyze', {
@@ -473,7 +491,7 @@
             }
             normalizeVisionResult(data);
             state.consecutiveFailures = 0;
-            updatePreviewStatus('AI 正在观察摄像头画面');
+            updatePreviewStatus(`AI 已更新结果，约 ${Math.round(state.intervalMs / 1000)} 秒后继续观察`);
         } catch (e) {
             if (!state.running || runToken !== state.runToken) {
                 return;
@@ -482,10 +500,10 @@
             state.lastError = e && e.message ? e.message : 'AI 识别失败，请稍后再试';
             if (state.consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
                 stopRealtimeInternal();
-                clearResultWithError('AI 实时观察暂时不可用，请稍后再试。');
+                setErrorWithoutClearingResult('AI 慢速观察暂时不可用，请稍后再试。');
             } else {
-                clearResultWithError(state.lastError);
-                updatePreviewStatus('AI 观察遇到问题，正在重试');
+                setErrorWithoutClearingResult(state.lastError);
+                updatePreviewStatus('AI 观察遇到问题，下轮继续尝试');
             }
         } finally {
             state.inFlight = false;
@@ -574,7 +592,7 @@
                     {
                         opcode: 'startRealtimeObservation',
                         blockType: Scratch.BlockType.COMMAND,
-                        text: '开始实时 AI 观察，任务为 [TASK]，每 [SECONDS] 秒分析一次',
+                        text: '开始慢速 AI 观察，任务为 [TASK]，每 [SECONDS] 秒分析一次',
                         arguments: {
                             TASK: {
                                 type: Scratch.ArgumentType.STRING,
@@ -590,7 +608,7 @@
                     {
                         opcode: 'stopRealtimeObservation',
                         blockType: Scratch.BlockType.COMMAND,
-                        text: '停止实时 AI 观察'
+                        text: '停止慢速 AI 观察'
                     },
                     {
                         opcode: 'closeCamera',
@@ -603,9 +621,34 @@
                         text: 'AI 是否正在观察'
                     },
                     {
+                        opcode: 'isAnalyzing',
+                        blockType: Scratch.BlockType.BOOLEAN,
+                        text: 'AI 是否正在分析'
+                    },
+                    {
                         opcode: 'currentFrameSeq',
                         blockType: Scratch.BlockType.REPORTER,
                         text: 'AI 当前帧编号'
+                    },
+                    {
+                        opcode: 'resultVersion',
+                        blockType: Scratch.BlockType.REPORTER,
+                        text: 'AI 结果编号'
+                    },
+                    {
+                        opcode: 'resultUpdated',
+                        blockType: Scratch.BlockType.BOOLEAN,
+                        text: 'AI 结果是否更新'
+                    },
+                    {
+                        opcode: 'resultExpired',
+                        blockType: Scratch.BlockType.BOOLEAN,
+                        text: 'AI 结果是否过期'
+                    },
+                    {
+                        opcode: 'secondsSinceLastResult',
+                        blockType: Scratch.BlockType.REPORTER,
+                        text: 'AI 距离上次识别多少秒'
                     },
                     {
                         opcode: 'aiLevel',
@@ -762,18 +805,19 @@
             state.running = true;
             state.runToken += 1;
             state.consecutiveFailures = 0;
+            state.seenResultVersion = state.resultVersion;
             if (state.timer) {
                 clearInterval(state.timer);
             }
-            updatePreviewStatus('AI 正在观察摄像头画面');
+            updatePreviewStatus('AI 正在慢速观察，结果可能需要几秒');
             state.timer = setInterval(analyzeLoop, state.intervalMs);
             analyzeLoop();
-            return 'AI 实时观察已开始';
+            return `AI 慢速观察已开始，每 ${Math.round(state.intervalMs / 1000)} 秒分析一次`;
         }
 
         stopRealtimeObservation () {
             stopRealtimeInternal();
-            return 'AI 实时观察已停止';
+            return 'AI 慢速观察已停止';
         }
 
         closeCamera () {
@@ -785,8 +829,38 @@
             return Boolean(state.running);
         }
 
+        isAnalyzing () {
+            return Boolean(state.inFlight);
+        }
+
         currentFrameSeq () {
             return lastVisionResult.seq || state.seq || 0;
+        }
+
+        resultVersion () {
+            return state.resultVersion || 0;
+        }
+
+        resultUpdated () {
+            if (!state.resultVersion || state.resultVersion <= state.seenResultVersion) {
+                return false;
+            }
+            state.seenResultVersion = state.resultVersion;
+            return true;
+        }
+
+        resultExpired () {
+            if (!state.lastUpdatedAt || !lastVisionResult.ok) {
+                return true;
+            }
+            return Date.now() - state.lastUpdatedAt > STALE_RESULT_MS;
+        }
+
+        secondsSinceLastResult () {
+            if (!state.lastUpdatedAt || !lastVisionResult.ok) {
+                return 999;
+            }
+            return Math.max(0, Math.floor((Date.now() - state.lastUpdatedAt) / 1000));
         }
 
         chooseImage () {

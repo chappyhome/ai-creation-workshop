@@ -10,8 +10,9 @@ const commonRules = `
 JSON 字段必须包含：scene, dangerLevel, score, labels, riskReasons, suggestion, broadcastText, report。
 dangerLevel 为 1-5，1=安全，2=轻微注意，3=需要提醒，4=明显风险，5=紧急风险。
 score 为 0-100。
-labels 和 riskReasons 是字符串数组。
+labels 和 riskReasons 是字符串数组；labels 必须返回 2-5 个短标签，即使安全也要返回如“室内”“单人”“安全状态”。
 report 是对象，包含 summary, evidence, nextAction，其中 evidence 是字符串数组。
+输出要短，适合 Scratch 积木读取和角色播报。
 `;
 
 const taskPrompts: Record<VisionTaskType, string> = {

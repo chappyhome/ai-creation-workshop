@@ -21,6 +21,22 @@ const stringArray = (value: unknown, maxItems: number) => {
     return [];
 };
 
+const fallbackLabels = (scene: string, dangerLevel: number, taskType: VisionTaskType) => {
+    const labels: string[] = [];
+    if (scene.includes('室内')) labels.push('室内');
+    if (scene.includes('校园')) labels.push('校园');
+    if (scene.includes('单人') || scene.includes('一名')) labels.push('单人');
+    if (scene.includes('植物')) labels.push('植物');
+    if (scene.includes('垃圾')) labels.push('垃圾分类');
+    if (scene.includes('运动')) labels.push('运动');
+    if (dangerLevel <= 1) labels.push('安全状态');
+    if (taskType === 'npc_story') labels.push('故事线索');
+    if (!labels.length && scene && scene !== '还没有识别结果') {
+        labels.push(scene.slice(0, 12));
+    }
+    return Array.from(new Set(labels.length ? labels : ['观察结果'])).slice(0, 8);
+};
+
 export const extractJsonText = (text: string) => {
     const raw = String(text || '').trim();
     if (!raw) return '{}';
@@ -58,6 +74,7 @@ export const normalizeVisionResult = (
     const labels = stringArray(input.labels, 8);
     const riskReasons = stringArray(input.riskReasons || input.risk || input.risks, 5);
     const scene = limitText(input.scene, 120, '还没有识别结果');
+    const dangerLevel = clamp(input.dangerLevel || input.level, 1, 5, 1);
     const suggestion = limitText(input.suggestion, 80, '请继续观察，并在不确定时请老师或同学一起确认。');
     const broadcastText = limitText(
         input.broadcastText || input.speech,
@@ -76,9 +93,9 @@ export const normalizeVisionResult = (
         model: options.model,
         taskType: options.taskType,
         scene,
-        dangerLevel: clamp(input.dangerLevel || input.level, 1, 5, 1),
+        dangerLevel,
         score: clamp(input.score, 0, 100, 70),
-        labels: labels.length ? labels : ['观察结果'],
+        labels: labels.length ? labels : fallbackLabels(scene, dangerLevel, options.taskType),
         riskReasons,
         suggestion,
         broadcastText,

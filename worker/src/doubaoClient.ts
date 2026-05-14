@@ -40,6 +40,7 @@ export const callDoubaoVision = async (
     const payload = {
         model: config.model,
         temperature: 0.2,
+        max_tokens: 500,
         response_format: {
             type: 'json_object'
         },

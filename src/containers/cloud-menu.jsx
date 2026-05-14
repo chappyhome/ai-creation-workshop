@@ -39,6 +39,10 @@ import {setFullScreen, setPlayer} from '../reducers/mode';
 import {activateTab, BLOCKS_TAB_INDEX} from '../reducers/editor-tab';
 import {registerCloudActions} from '../lib/cloud/action-bus';
 import {
+    ensureAIHelperExtensionURL,
+    getAIHelperExtensionURL
+} from '../lib/cloud/ai-helper-project';
+import {
     competitionTemplates,
     loadCompetitionTemplate
 } from '../lib/cloud/competition-templates';
@@ -435,11 +439,11 @@ class CloudMenu extends React.Component {
         this.props.onStartLoadingProject();
         this.props.onRequestProjectUpload(this.props.loadingState);
         try {
-            const data = await loadCompetitionTemplate(template);
+            const data = await ensureAIHelperExtensionURL(await loadCompetitionTemplate(template));
             this.props.vm.clear();
             this.props.vm.quit();
             await this.props.vm.loadProject(data);
-            await this.props.vm.extensionManager.loadExtensionURL(`${window.location.origin}/extensions/ai-helper.js`)
+            await this.props.vm.extensionManager.loadExtensionURL(getAIHelperExtensionURL())
                 .catch(() => null);
             this.props.vm.renderer.draw();
             this.props.onSetProjectTitle(template.title);
@@ -517,7 +521,7 @@ class CloudMenu extends React.Component {
         this.props.onStartLoadingProject();
         this.props.onRequestProjectUpload(this.props.loadingState);
         try {
-            const data = await downloadProject(project.id);
+            const data = await ensureAIHelperExtensionURL(await downloadProject(project.id));
             this.props.vm.clear();
             this.props.vm.quit();
             await this.props.vm.loadProject(data);
