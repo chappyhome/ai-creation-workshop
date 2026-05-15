@@ -5,7 +5,7 @@ compatibility_date = "2025-10-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "ai_creation_workshop"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "bd1aad8a-5dbc-42b3-9eed-d9a5bcc0360a"
 migrations_dir = "migrations"
 
 [[r2_buckets]]
@@ -14,11 +14,11 @@ bucket_name = "ai-creation-projects"
 
 [[kv_namespaces]]
 binding = "CONFIG_KV"
-id = "00000000000000000000000000000000"
+id = "f6123350d15d462480bb98b7bf7b6598"
 
 [vars]
 AI_PROVIDER = "doubao"
-SITE_ORIGIN = "http://localhost:8601"
+SITE_ORIGIN = "https://editor.flybirdai.com"
 EXTENSION_ALLOWED_ORIGINS = "https://extensions.turbowarp.org"
 DOUBAO_MODEL = "doubao-seed-2.0-mini"
 DOUBAO_API_FORMAT = "openai"
